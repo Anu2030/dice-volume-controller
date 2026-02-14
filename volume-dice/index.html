@@ -1,0 +1,470 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Volume Dice 🎲</title>
+  <link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Mono:wght@300;400;500&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg: #0c0c0c;
+      --surface: #161616;
+      --border: #2a2a2a;
+      --text: #f5f5f0;
+      --muted: #555;
+      --accent: #e8ff47;
+      --accent-dark: #b8cc1a;
+      --red: #ff4444;
+      --green: #44ff88;
+    }
+
+    * { margin: 0; padding: 0; box-sizing: border-box; }
+
+    body {
+      font-family: 'DM Mono', monospace;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+    }
+
+    /* BACKGROUND GRID */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(232,255,71,0.03) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(232,255,71,0.03) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    /* GLOW */
+    body::after {
+      content: '';
+      position: fixed;
+      width: 600px; height: 600px;
+      border-radius: 50%;
+      background: radial-gradient(circle, rgba(232,255,71,0.06) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+      transition: all 0.5s;
+    }
+
+    /* MAIN CARD */
+    .card {
+      position: relative; z-index: 1;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 24px;
+      padding: 52px 60px;
+      text-align: center;
+      width: 420px;
+      box-shadow: 0 40px 80px rgba(0,0,0,0.6);
+    }
+
+    /* TITLE */
+    .title {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 15px;
+      letter-spacing: 4px;
+      color: var(--muted);
+      margin-bottom: 40px;
+      text-transform: uppercase;
+    }
+
+    /* DICE */
+    .dice-wrapper {
+      position: relative;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 40px;
+    }
+
+    .dice {
+      width: 160px; height: 160px;
+      background: var(--bg);
+      border: 2px solid var(--border);
+      border-radius: 28px;
+      display: flex; align-items: center; justify-content: center;
+      cursor: pointer;
+      position: relative;
+      transition: border-color 0.3s, box-shadow 0.3s;
+      user-select: none;
+    }
+
+    .dice:hover {
+      border-color: var(--accent);
+      box-shadow: 0 0 30px rgba(232,255,71,0.15);
+    }
+
+    .dice-number {
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 72px;
+      color: var(--accent);
+      line-height: 1;
+      transition: all 0.1s;
+    }
+
+    .dice-number.rolling {
+      animation: numberFlicker 0.08s infinite;
+    }
+
+    /* CORNER DOTS */
+    .dice::before, .dice::after {
+      content: '';
+      position: absolute;
+      width: 6px; height: 6px;
+      border-radius: 50%;
+      background: var(--border);
+    }
+    .dice::before { top: 14px; left: 14px; }
+    .dice::after { bottom: 14px; right: 14px; }
+
+    /* SHAKE ANIMATION */
+    @keyframes shake {
+      0%   { transform: rotate(0deg) scale(1); }
+      10%  { transform: rotate(-8deg) scale(1.05); }
+      20%  { transform: rotate(8deg) scale(1.05); }
+      30%  { transform: rotate(-10deg) scale(1.08); }
+      40%  { transform: rotate(10deg) scale(1.08); }
+      50%  { transform: rotate(-8deg) scale(1.06); }
+      60%  { transform: rotate(8deg) scale(1.06); }
+      70%  { transform: rotate(-5deg) scale(1.04); }
+      80%  { transform: rotate(5deg) scale(1.02); }
+      90%  { transform: rotate(-2deg) scale(1.01); }
+      100% { transform: rotate(0deg) scale(1); }
+    }
+
+    .dice.shaking {
+      animation: shake 0.6s cubic-bezier(0.36, 0.07, 0.19, 0.97);
+      border-color: var(--accent);
+      box-shadow: 0 0 40px rgba(232,255,71,0.3);
+    }
+
+    @keyframes numberFlicker {
+      0%   { opacity: 1; transform: scale(1); }
+      50%  { opacity: 0.3; transform: scale(0.9); }
+      100% { opacity: 1; transform: scale(1); }
+    }
+
+    /* VOLUME BAR */
+    .volume-section { margin-bottom: 36px; }
+
+    .volume-label {
+      font-size: 11px; letter-spacing: 2px;
+      color: var(--muted); text-transform: uppercase;
+      margin-bottom: 12px;
+      display: flex; justify-content: space-between; align-items: center;
+    }
+
+    .volume-label span {
+      font-size: 13px; color: var(--accent); font-weight: 500;
+    }
+
+    .volume-bar-track {
+      width: 100%; height: 6px;
+      background: var(--border);
+      border-radius: 3px; overflow: hidden;
+    }
+
+    .volume-bar-fill {
+      height: 100%; width: 0%;
+      background: var(--accent);
+      border-radius: 3px;
+      transition: width 0.8s cubic-bezier(0.34, 1.56, 0.64, 1);
+      box-shadow: 0 0 10px rgba(232,255,71,0.5);
+    }
+
+    /* ROLL BUTTON */
+    .roll-btn {
+      width: 100%;
+      background: var(--accent);
+      color: #0c0c0c;
+      border: none; border-radius: 14px;
+      padding: 16px;
+      font-family: 'Bebas Neue', sans-serif;
+      font-size: 20px; letter-spacing: 3px;
+      cursor: pointer;
+      transition: all 0.2s;
+      position: relative; overflow: hidden;
+    }
+
+    .roll-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 8px 30px rgba(232,255,71,0.3);
+    }
+
+    .roll-btn:active { transform: translateY(0) scale(0.98); }
+
+    .roll-btn:disabled {
+      opacity: 0.5; cursor: not-allowed;
+      transform: none; box-shadow: none;
+    }
+
+    .roll-btn::after {
+      content: '';
+      position: absolute; inset: 0;
+      background: linear-gradient(rgba(255,255,255,0.2), transparent);
+      opacity: 0; transition: opacity 0.2s;
+    }
+    .roll-btn:hover::after { opacity: 1; }
+
+    /* STATUS */
+    .status {
+      margin-top: 20px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      color: var(--muted);
+      min-height: 18px;
+      transition: all 0.3s;
+    }
+    .status.success { color: var(--green); }
+    .status.error { color: var(--red); }
+
+    /* HISTORY */
+    .history {
+      margin-top: 28px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      display: flex; gap: 8px; justify-content: center;
+      flex-wrap: wrap;
+    }
+
+    .history-chip {
+      font-size: 11px; padding: 4px 10px;
+      border-radius: 6px;
+      background: rgba(232,255,71,0.06);
+      border: 1px solid rgba(232,255,71,0.15);
+      color: var(--muted);
+      font-family: 'DM Mono', monospace;
+    }
+
+    /* SERVER STATUS DOT */
+    .server-status {
+      position: absolute; top: 20px; right: 20px;
+      display: flex; align-items: center; gap: 6px;
+      font-size: 10px; color: var(--muted); letter-spacing: 1px;
+    }
+    .status-dot {
+      width: 6px; height: 6px; border-radius: 50%;
+      background: var(--red);
+      transition: background 0.3s;
+    }
+    .status-dot.connected { background: var(--green); animation: dotPulse 2s infinite; }
+    @keyframes dotPulse {
+      0%,100% { opacity: 1; } 50% { opacity: 0.4; }
+    }
+
+    /* REVEAL ANIMATION */
+    @keyframes revealNumber {
+      0%   { transform: scale(0.5); opacity: 0; }
+      60%  { transform: scale(1.2); opacity: 1; }
+      100% { transform: scale(1); }
+    }
+    .dice-number.reveal {
+      animation: revealNumber 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+
+  </style>
+</head>
+<body>
+
+<div class="card">
+
+  <!-- Server status indicator -->
+  <div class="server-status">
+    <div class="status-dot" id="statusDot"></div>
+    <span id="statusText">OFFLINE</span>
+  </div>
+
+  <div class="title">Volume Dice</div>
+
+  <!-- DICE -->
+  <div class="dice-wrapper">
+    <div class="dice" id="dice" onclick="rollDice()">
+      <div class="dice-number" id="diceNumber">?</div>
+    </div>
+  </div>
+
+  <!-- VOLUME BAR -->
+  <div class="volume-section">
+    <div class="volume-label">
+      Volume <span id="volumeLabel">—</span>
+    </div>
+    <div class="volume-bar-track">
+      <div class="volume-bar-fill" id="volumeBar"></div>
+    </div>
+  </div>
+
+  <!-- ROLL BUTTON -->
+  <button class="roll-btn" id="rollBtn" onclick="rollDice()">
+    🎲 ROLL THE DICE
+  </button>
+
+  <!-- STATUS MESSAGE -->
+  <div class="status" id="statusMsg">Click roll to set your volume randomly</div>
+
+  <!-- HISTORY -->
+  <div class="history" id="history"></div>
+
+</div>
+
+<script>
+  const SERVER = 'http://localhost:5000';
+  let isRolling = false;
+  let rollHistory = [];
+
+  // ── CHECK SERVER ON LOAD ───────────────────
+  async function checkServer() {
+    try {
+      const res = await fetch(`${SERVER}/status`, { signal: AbortSignal.timeout(2000) });
+      if (res.ok) {
+        document.getElementById('statusDot').classList.add('connected');
+        document.getElementById('statusText').textContent = 'SERVER ON';
+        return true;
+      }
+    } catch (e) {
+      document.getElementById('statusDot').classList.remove('connected');
+      document.getElementById('statusText').textContent = 'OFFLINE';
+      setStatus('⚠️ Python server not running. Start server.py first!', 'error');
+    }
+    return false;
+  }
+
+  // ── ROLL DICE ──────────────────────────────
+  async function rollDice() {
+    if (isRolling) return;
+    isRolling = true;
+
+    const dice = document.getElementById('dice');
+    const diceNumber = document.getElementById('diceNumber');
+    const rollBtn = document.getElementById('rollBtn');
+
+    // Disable button
+    rollBtn.disabled = true;
+    setStatus('Rolling...', '');
+
+    // Generate final number
+    const finalNumber = Math.floor(Math.random() * 101); // 0 to 100
+
+    // PHASE 1: Shake + number flickering
+    dice.classList.add('shaking');
+    diceNumber.classList.add('rolling');
+    diceNumber.classList.remove('reveal');
+
+    // Flicker random numbers during shake
+    let flickerCount = 0;
+    const flickerInterval = setInterval(() => {
+      diceNumber.textContent = Math.floor(Math.random() * 101);
+      flickerCount++;
+    }, 80);
+
+    // PHASE 2: After shake ends, reveal final number
+    setTimeout(() => {
+      clearInterval(flickerInterval);
+      dice.classList.remove('shaking');
+      diceNumber.classList.remove('rolling');
+
+      // Show final number with pop animation
+      diceNumber.textContent = finalNumber;
+      diceNumber.classList.add('reveal');
+
+      // Update volume bar
+      updateVolumeBar(finalNumber);
+
+      // Send to Python server
+      sendVolumeToServer(finalNumber);
+
+      // Add to history
+      addToHistory(finalNumber);
+
+    }, 650); // matches shake duration
+  }
+
+  // ── SEND VOLUME TO SERVER ──────────────────
+  async function sendVolumeToServer(volume) {
+    try {
+      const res = await fetch(`${SERVER}/set-volume`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ volume })
+      });
+
+      const data = await res.json();
+
+      if (data.success) {
+        setStatus(`✅ Volume set to ${volume}%`, 'success');
+      } else {
+        setStatus(`❌ ${data.message}`, 'error');
+      }
+
+    } catch (e) {
+      setStatus('❌ Cannot reach server. Is server.py running?', 'error');
+    }
+
+    // Re-enable button
+    setTimeout(() => {
+      document.getElementById('rollBtn').disabled = false;
+      isRolling = false;
+    }, 300);
+  }
+
+  // ── UPDATE VOLUME BAR ──────────────────────
+  function updateVolumeBar(volume) {
+    document.getElementById('volumeBar').style.width = volume + '%';
+    document.getElementById('volumeLabel').textContent = volume + '%';
+
+    // Change bar color based on volume level
+    const bar = document.getElementById('volumeBar');
+    if (volume > 80) {
+      bar.style.background = '#ff4444';
+      bar.style.boxShadow = '0 0 10px rgba(255,68,68,0.5)';
+    } else if (volume > 50) {
+      bar.style.background = '#ffaa44';
+      bar.style.boxShadow = '0 0 10px rgba(255,170,68,0.5)';
+    } else {
+      bar.style.background = 'var(--accent)';
+      bar.style.boxShadow = '0 0 10px rgba(232,255,71,0.5)';
+    }
+  }
+
+  // ── HISTORY ────────────────────────────────
+  function addToHistory(number) {
+    rollHistory.unshift(number);
+    if (rollHistory.length > 6) rollHistory.pop();
+
+    const historyEl = document.getElementById('history');
+    historyEl.innerHTML = rollHistory.map((n, i) =>
+      `<div class="history-chip" style="opacity:${1 - i * 0.15}">${n}%</div>`
+    ).join('');
+  }
+
+  // ── STATUS MESSAGE ─────────────────────────
+  function setStatus(msg, type) {
+    const el = document.getElementById('statusMsg');
+    el.textContent = msg;
+    el.className = 'status ' + type;
+  }
+
+  // ── KEYBOARD SUPPORT ───────────────────────
+  document.addEventListener('keydown', (e) => {
+    if (e.code === 'Space' || e.code === 'Enter') {
+      e.preventDefault();
+      rollDice();
+    }
+  });
+
+  // ── INIT ───────────────────────────────────
+  checkServer();
+  // Check server every 5 seconds
+  setInterval(checkServer, 5000);
+</script>
+
+</body>
+</html>
